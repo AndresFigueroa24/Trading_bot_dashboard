@@ -1,0 +1,959 @@
+{
+  "name": "StockAgentV3 · registro para dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1️⃣ Primero: crear las tablas\nAbre el nodo **Crear tablas (una vez)** y pulsa *Execute workflow* desde ahí. Crea **bot_positions** y **bot_trades** con todas sus columnas (si ya existen, no hace nada).\n\n## 2️⃣ Después: activa el flujo\nEl resto de nodos usa esas tablas por su nombre.",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -700
+      ],
+      "id": "da9e3b5d-0f80-4682-96f2-b6359202dd5d",
+      "name": "Nota · tablas"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -440
+      ],
+      "id": "633a7eaf-aeb5-4bb4-afcc-4314bcce9c4f",
+      "name": "Crear tablas (una vez)"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "bot_positions",
+        "columns": {
+          "column": [
+            {
+              "name": "symbol",
+              "type": "string"
+            },
+            {
+              "name": "buy_price",
+              "type": "number"
+            },
+            {
+              "name": "buy_time",
+              "type": "string"
+            },
+            {
+              "name": "buy_reason",
+              "type": "string"
+            },
+            {
+              "name": "from_open",
+              "type": "number"
+            },
+            {
+              "name": "from_high",
+              "type": "number"
+            },
+            {
+              "name": "day_change",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        20,
+        -440
+      ],
+      "id": "0107e480-3a62-4d84-a136-b4e854437bd2",
+      "name": "Crear bot_positions",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "bot_trades",
+        "columns": {
+          "column": [
+            {
+              "name": "symbol",
+              "type": "string"
+            },
+            {
+              "name": "buy_price",
+              "type": "number"
+            },
+            {
+              "name": "buy_time",
+              "type": "string"
+            },
+            {
+              "name": "buy_reason",
+              "type": "string"
+            },
+            {
+              "name": "sell_price",
+              "type": "number"
+            },
+            {
+              "name": "sell_time",
+              "type": "string"
+            },
+            {
+              "name": "sell_reason",
+              "type": "string"
+            },
+            {
+              "name": "pct",
+              "type": "number"
+            },
+            {
+              "name": "duration_min",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        -440
+      ],
+      "id": "0db84467-1417-44e2-8286-e3b8f3a1dd4f",
+      "name": "Crear bot_trades",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "Lee los precios de **last_api_request**, que StockAgentV2 actualiza cada 5 min. No llama a Twelve Data (no gasta créditos) y no escribe en ninguna tabla del flujo actual.",
+        "height": 140,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -240
+      ],
+      "id": "8d6078e2-1319-40c9-9dfb-970341316b09",
+      "name": "Nota · precios"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "37-59/5 15 * * 1-5"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "2-59/5 16-20 * * 1-5"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "2-52/5 21 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -200,
+        0
+      ],
+      "id": "c1f17101-90a8-4dc5-8d2b-1db9b3052a5e",
+      "name": "Cada 5 min (mercado abierto)"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "xM3hw5URkvKpqMQe",
+          "mode": "list",
+          "cachedResultName": "last_api_request",
+          "cachedResultUrl": "/projects/QHsztf561JBYDNOH/datatables/xM3hw5URkvKpqMQe"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        20,
+        0
+      ],
+      "id": "f26f9a27-c129-4dd3-88f1-08b3db414195",
+      "name": "Precios (last_api_request)",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_positions",
+          "mode": "name"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "db8340fa-5793-4e2b-b46d-4dab7ec9a493",
+      "name": "bot_positions · leer",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ─── Reglas de StockAgentV2 (mismos umbrales) ───────────────────────────────\n// Compra (si no tienes la acción y el día va ≤ +1% vs. cierre anterior):\n//   • precio ≤ −2% desde la apertura          → drop_from_open\n//   • si no, precio ≤ −2.5% desde el máximo    → drop_from_high\n// Venta (si la tienes):\n//   • ganancia > +2%  → take_profit\n//   • pérdida  < −5%  → stop_loss\nconst BUY_FROM_OPEN = -2;\nconst BUY_FROM_HIGH = -2.5;\nconst MAX_DAY_CHANGE = 1;\nconst TAKE_PROFIT = 2;\nconst STOP_LOSS = -5;\nconst MAX_PRICE_AGE_MIN = 12; // ignora precios viejos (p. ej. festivos)\n\nconst now = new Date();\nconst rows = (node) => $(node).all().map((i) => i.json).filter((r) => r && r.symbol);\nconst prices = rows('Precios (last_api_request)');\nconst held = new Map(rows('bot_positions · leer').map((p) => [p.symbol, p]));\nconst r2 = (v) => Math.round(v * 10000) / 10000;\n\nconst out = [];\nfor (const q of prices) {\n  const age = (now - new Date(q.updatedAt ?? q.createdAt)) / 60000;\n  if (!(age <= MAX_PRICE_AGE_MIN)) continue;\n\n  const prev = Number(q.previous_close), change = Number(q.change);\n  const open = Number(q.open), high = Number(q.high);\n  const price = prev + change;\n  if (![prev, change, open, high, price].every(Number.isFinite) || !open || !high) continue;\n\n  const fromOpen = ((price - open) / open) * 100;\n  const fromHigh = ((price - high) / high) * 100;\n  const dayChange = (change / prev) * 100;\n  const pos = held.get(q.symbol);\n\n  if (pos) {\n    const buyPrice = Number(pos.buy_price);\n    const pct = ((price - buyPrice) / buyPrice) * 100;\n    const reason = pct > TAKE_PROFIT ? 'take_profit' : pct < STOP_LOSS ? 'stop_loss' : null;\n    if (reason) {\n      out.push({ json: {\n        action: 'sell',\n        symbol: q.symbol,\n        buy_price: buyPrice,\n        buy_time: pos.buy_time,\n        buy_reason: pos.buy_reason,\n        sell_price: r2(price),\n        sell_time: now.toISOString(),\n        sell_reason: reason,\n        pct: r2(pct),\n        duration_min: Math.round((now - new Date(pos.buy_time)) / 60000),\n      } });\n    }\n  } else if (dayChange <= MAX_DAY_CHANGE) {\n    const reason = fromOpen <= BUY_FROM_OPEN ? 'drop_from_open' : fromHigh <= BUY_FROM_HIGH ? 'drop_from_high' : null;\n    if (reason) {\n      out.push({ json: {\n        action: 'buy',\n        symbol: q.symbol,\n        buy_price: r2(price),\n        buy_time: now.toISOString(),\n        buy_reason: reason,\n        from_open: r2(fromOpen),\n        from_high: r2(fromHigh),\n        day_change: r2(dayChange),\n      } });\n    }\n  }\n}\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "id": "7a3223a0-054b-4a03-96a4-13d936373295",
+      "name": "Reglas compra/venta",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ffe7f457-7f11-4859-aa05-2c69b5db5b60",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "buy",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Comprar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0d07c320-85ff-4e49-91b7-93532e7e1b80",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "sell",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Vender"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        680,
+        0
+      ],
+      "id": "536109f3-df72-47bf-b7d7-dcd1d19acd13",
+      "name": "Acción"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_positions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "symbol": "={{ $json.symbol }}",
+            "buy_price": "={{ $json.buy_price }}",
+            "buy_time": "={{ $json.buy_time }}",
+            "buy_reason": "={{ $json.buy_reason }}",
+            "from_open": "={{ $json.from_open }}",
+            "from_high": "={{ $json.from_high }}",
+            "day_change": "={{ $json.day_change }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "symbol",
+              "displayName": "symbol",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_price",
+              "displayName": "buy_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_time",
+              "displayName": "buy_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_reason",
+              "displayName": "buy_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "from_open",
+              "displayName": "from_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "from_high",
+              "displayName": "from_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "day_change",
+              "displayName": "day_change",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        -160
+      ],
+      "id": "dfb2623f-fe09-4fef-9575-75f4154d1c59",
+      "name": "bot_positions · guardar compra"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://paper-api.alpaca.markets/v2/orders",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "symbol",
+              "value": "={{ $json.symbol }}"
+            },
+            {
+              "name": "notional",
+              "value": "1000"
+            },
+            {
+              "name": "side",
+              "value": "buy"
+            },
+            {
+              "name": "type",
+              "value": "market"
+            },
+            {
+              "name": "time_in_force",
+              "value": "day"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        920,
+        -20
+      ],
+      "id": "8a8b8185-5502-442d-8f59-756c75ccedba",
+      "name": "Alpaca · comprar $1,000",
+      "disabled": true,
+      "notes": "Apagado: actívalo solo cuando apagues StockAgentV2, para no duplicar órdenes. Credencial: Custom Auth con los headers APCA-API-KEY-ID y APCA-API-SECRET-KEY.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_positions",
+          "mode": "name"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "symbol",
+              "keyValue": "={{ $json.symbol }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        140
+      ],
+      "id": "796b59d6-cd3f-4632-b8f4-c4f32c949fde",
+      "name": "bot_positions · quitar"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_trades",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "symbol": "={{ $json.symbol }}",
+            "buy_price": "={{ $json.buy_price }}",
+            "buy_time": "={{ $json.buy_time }}",
+            "buy_reason": "={{ $json.buy_reason }}",
+            "sell_price": "={{ $json.sell_price }}",
+            "sell_time": "={{ $json.sell_time }}",
+            "sell_reason": "={{ $json.sell_reason }}",
+            "pct": "={{ $json.pct }}",
+            "duration_min": "={{ $json.duration_min }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "symbol",
+              "displayName": "symbol",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_price",
+              "displayName": "buy_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_time",
+              "displayName": "buy_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buy_reason",
+              "displayName": "buy_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sell_price",
+              "displayName": "sell_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sell_time",
+              "displayName": "sell_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sell_reason",
+              "displayName": "sell_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pct",
+              "displayName": "pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "duration_min",
+              "displayName": "duration_min",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        280
+      ],
+      "id": "04d1319c-edb5-481e-b076-c36f574c015e",
+      "name": "bot_trades · guardar venta"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://paper-api.alpaca.markets/v2/positions/{{ $json.symbol }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        920,
+        420
+      ],
+      "id": "cf354889-89a3-4ef9-ba31-9368b4e0b5ac",
+      "name": "Alpaca · cerrar posición",
+      "disabled": true,
+      "notes": "Apagado: actívalo solo cuando apagues StockAgentV2, para no duplicar órdenes. Credencial: Custom Auth con los headers APCA-API-KEY-ID y APCA-API-SECRET-KEY.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "content": "## API para el dashboard\nGET /webhook/bot-dashboard\nDevuelve { open, closed, quotes }. Solo lectura.",
+        "height": 120,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        560
+      ],
+      "id": "da470b7b-50b5-474f-b32b-48abf52e91b0",
+      "name": "Nota · API"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "bot-dashboard",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -200,
+        720
+      ],
+      "id": "49f647d4-e972-4313-bb3d-843101434509",
+      "name": "Dashboard webhook",
+      "webhookId": "bf1139c0-c487-4253-ab18-6fa37dc1c971"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_positions",
+          "mode": "name"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        20,
+        720
+      ],
+      "id": "6037c44b-fad2-4b5d-b055-73aeb23e3fc2",
+      "name": "API · posiciones",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bot_trades",
+          "mode": "name"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        720
+      ],
+      "id": "4bed8d28-dd42-48a7-9e35-930d52185062",
+      "name": "API · operaciones",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "xM3hw5URkvKpqMQe",
+          "mode": "list",
+          "cachedResultName": "last_api_request",
+          "cachedResultUrl": "/projects/QHsztf561JBYDNOH/datatables/xM3hw5URkvKpqMQe"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        720
+      ],
+      "id": "675bd37e-a010-460e-a0ee-bf99416125e6",
+      "name": "API · precios",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta las tablas del bot para el dashboard.\nconst rows = (node) => $(node).all().map((i) => i.json).filter((r) => r && r.symbol);\nconst quotes = {};\nfor (const r of rows('API · precios')) quotes[r.symbol] = Number(r.previous_close) + Number(r.change);\nreturn [{ json: {\n  open: rows('API · posiciones'),\n  closed: rows('API · operaciones'),\n  quotes,\n  generatedAt: new Date().toISOString(),\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        720
+      ],
+      "id": "e3c41502-fa32-42f7-a958-8a43890e8796",
+      "name": "Armar JSON",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        900,
+        720
+      ],
+      "id": "df1d8ac1-21de-40c5-a7ad-360da749933e",
+      "name": "Responder"
+    }
+  ],
+  "connections": {
+    "Crear tablas (una vez)": {
+      "main": [
+        [
+          {
+            "node": "Crear bot_positions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear bot_positions": {
+      "main": [
+        [
+          {
+            "node": "Crear bot_trades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada 5 min (mercado abierto)": {
+      "main": [
+        [
+          {
+            "node": "Precios (last_api_request)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precios (last_api_request)": {
+      "main": [
+        [
+          {
+            "node": "bot_positions · leer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bot_positions · leer": {
+      "main": [
+        [
+          {
+            "node": "Reglas compra/venta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reglas compra/venta": {
+      "main": [
+        [
+          {
+            "node": "Acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción": {
+      "main": [
+        [
+          {
+            "node": "bot_positions · guardar compra",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alpaca · comprar $1,000",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "bot_positions · quitar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "bot_trades · guardar venta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alpaca · cerrar posición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard webhook": {
+      "main": [
+        [
+          {
+            "node": "API · posiciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API · posiciones": {
+      "main": [
+        [
+          {
+            "node": "API · operaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API · operaciones": {
+      "main": [
+        [
+          {
+            "node": "API · precios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API · precios": {
+      "main": [
+        [
+          {
+            "node": "Armar JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar JSON": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

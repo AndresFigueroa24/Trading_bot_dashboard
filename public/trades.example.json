@@ -1,0 +1,57 @@
+[
+  {
+    "id": 1,
+    "symbol": "JPM",
+    "side": "long",
+    "qty": 26,
+    "entryTime": "2026-12-14T11:01:00",
+    "exitTime": "2026-12-14T12:04:00",
+    "entryPrice": 203.94,
+    "exitPrice": 203.35,
+    "fees": 0.26
+  },
+  {
+    "id": 2,
+    "symbol": "AAPL",
+    "side": "long",
+    "qty": 36,
+    "entryTime": "2026-12-14T10:50:00",
+    "exitTime": "2026-12-14T12:32:00",
+    "entryPrice": 190.09,
+    "exitPrice": 190.58,
+    "fees": 0.36
+  },
+  {
+    "id": 3,
+    "symbol": "CRM",
+    "side": "long",
+    "qty": 17,
+    "entryTime": "2026-12-14T12:35:00",
+    "exitTime": "2026-12-14T13:34:00",
+    "entryPrice": 301.85,
+    "exitPrice": 302.79,
+    "fees": 0.17
+  },
+  {
+    "id": 4,
+    "symbol": "PLTR",
+    "side": "long",
+    "qty": 80,
+    "entryTime": "2026-12-15T11:36:00",
+    "exitTime": "2026-12-15T14:32:00",
+    "entryPrice": 43.93,
+    "exitPrice": 44.37,
+    "fees": 0.8
+  },
+  {
+    "id": 5,
+    "symbol": "NVDA",
+    "side": "long",
+    "qty": 40,
+    "entryTime": "2026-12-17T10:14:00",
+    "exitTime": "",
+    "entryPrice": 121.35,
+    "exitPrice": null,
+    "fees": 0.2
+  }
+]
