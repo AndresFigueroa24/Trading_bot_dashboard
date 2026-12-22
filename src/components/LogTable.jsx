@@ -10,6 +10,8 @@ const REASONS = {
   time_limit: 'límite de 2 días',
   trailing_stop: 'stop dinámico',
   manual: 'cierre manual',
+  gap_up: 'hueco alcista',
+  end_of_day: 'cierre del día',
 }
 const FILTERS = [
   { id: 'all', label: 'Todo' },
