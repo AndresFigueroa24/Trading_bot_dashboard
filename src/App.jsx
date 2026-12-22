@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CONFIG, isSampleMode, loadQuotes, loadTrades, sourceLabel, subscribeToTrades } from './data/source.js'
+import { CONFIG, isSampleMode, loadQuotes, loadTrades, sourceLabel, subscribeToTrades, loadBots, setBot, hasBots } from './data/source.js'
 import { averageOf, buildLog, dayKey, minutesBetween, monthKey, pctChange, periodReturns, prepareClosed, weekKey } from './lib/metrics.js'
 import { labelKey } from './lib/format.js'
 import AfyLogo from './components/AfyLogo.jsx'
@@ -30,12 +30,41 @@ function sinceInfo(trades) {
   return { first, elapsed, days }
 }
 
+// Bot elegido: ?bot= en la URL, si no el último que se miró.
+const initialBot = () => new URLSearchParams(location.search).get('bot') || localStorage.getItem('bot') || ''
+
 export default function App() {
+  const [bots, setBots] = useState([])
+  const [bot, setBotId] = useState(initialBot)
   const [state, setState] = useState({ status: 'loading' })
+
+  // Lista de bots disponibles (tabla bots de Supabase).
+  useEffect(() => {
+    if (!hasBots()) return
+    loadBots()
+      .then((list) => {
+        setBots(list)
+        setBotId((b) => (list.some((x) => x.id === b) ? b : list[0]?.id ?? ''))
+      })
+      .catch(() => setBots([]))
+  }, [])
+
+  const chooseBot = (id) => {
+    if (id === bot) return
+    localStorage.setItem('bot', id)
+    const url = new URL(location.href)
+    url.searchParams.set('bot', id)
+    history.replaceState(null, '', url)
+    setState({ status: 'loading' })
+    setQuotes({ prices: {}, updatedAt: '', error: '' })
+    setBotId(id)
+  }
   const [quotes, setQuotes] = useState({ prices: {}, updatedAt: '', error: '' })
 
   // Carga de operaciones. Con datos reales se vuelve a consultar cada refreshSeconds.
   useEffect(() => {
+    if (hasBots() && !bot) return // esperando la lista de bots
+    if (bot) setBot(bot)
     let alive = true
     const refresh = () =>
       loadTrades()
@@ -52,7 +81,7 @@ export default function App() {
     const onVisible = () => document.visibilityState === 'visible' && !isSampleMode() && refresh()
     document.addEventListener('visibilitychange', onVisible)
     return () => { alive = false; clearInterval(id); unsubscribe(); document.removeEventListener('visibilitychange', onVisible) }
-  }, [])
+  }, [bot])
 
   // Precios en vivo de las posiciones abiertas (si la fuente no los trae ya, como n8n)
   const open = state.open
@@ -80,6 +109,7 @@ export default function App() {
     return { series, log: buildLog(closed, open ?? []) }
   }, [closed, open])
 
+  const currentBot = bots.find((b) => b.id === bot)
   if (state.status === 'loading') return <div className="center">Cargando operaciones…</div>
   if (state.status === 'error') return <div className="center error">Error: {state.error.message}</div>
 
@@ -110,13 +140,23 @@ export default function App() {
             <AfyLogo />
             <b>AFY</b><small>LABS</small>
           </span>
-          <span className="eyebrow">Trading bot · dashboard</span>
+          {bots.length > 1 ? (
+            <div className="segmented bot-switch" role="tablist" aria-label="Bot a visualizar">
+              {bots.map((b) => (
+                <button key={b.id} role="tab" aria-selected={b.id === bot} className={b.id === bot ? 'active' : ''} onClick={() => chooseBot(b.id)}>
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="eyebrow">Trading bot · dashboard</span>
+          )}
         </div>
         <div className="hero-body">
           <div>
             <span className="eyebrow">{isSampleMode() ? 'Datos de ejemplo' : sourceLabel()}</span>
-            <h1>Rendimiento del bot</h1>
-            <p>Todo en %, como si cada compra fuera del mismo monto.</p>
+            <h1>Rendimiento {currentBot ? `· ${currentBot.name}` : 'del bot'}</h1>
+            <p>{currentBot?.description ? `${currentBot.description}. ` : ''}Todo en %, como si cada compra fuera del mismo monto.</p>
           </div>
           {since && (
             <div className="since">

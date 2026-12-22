@@ -44,6 +44,25 @@ export const sourceLabel = () => (hasSupabase() ? 'En vivo · Supabase' : 'En vi
 let n8nInFlight = null
 let supabaseInFlight = null
 
+// ── Varios bots (solo Supabase) ─────────────────────────────────────────────
+let currentBot = 'v3'
+export const setBot = (id) => { currentBot = id; supabaseInFlight = null }
+export const hasBots = () => hasSupabase()
+
+export async function loadBots() {
+  if (!hasSupabase()) return []
+  return sbGet('bots', 'select=id,name,description&order=sort.asc')
+}
+
+async function sbGet(table, query) {
+  const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${table}?${query}`, {
+    headers: { apikey: CONFIG.supabaseKey },
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`No se pudo leer ${table} de Supabase (${res.status})`)
+  return res.json()
+}
+
 export async function loadTrades() {
   if (hasSupabase()) {
     supabaseInFlight ??= loadFromSupabase().finally(() => { supabaseInFlight = null })
@@ -69,18 +88,11 @@ export async function loadTrades() {
 // ── Supabase ────────────────────────────────────────────────────────────────
 // Misma forma de filas que las tablas de n8n, así que se reutiliza el mapeo.
 async function loadFromSupabase() {
-  const get = async (table, query) => {
-    const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${table}?${query}`, {
-      headers: { apikey: CONFIG.supabaseKey },
-      cache: 'no-store',
-    })
-    if (!res.ok) throw new Error(`No se pudo leer ${table} de Supabase (${res.status})`)
-    return res.json()
-  }
+  const bot = encodeURIComponent(currentBot)
   const [open, closed, quotes] = await Promise.all([
-    get('bot_positions', 'select=*&order=buy_time.asc'),
-    get('bot_trades', 'select=*&order=sell_time.asc'),
-    get('bot_quotes', 'select=symbol,price'),
+    sbGet('bot_positions', `select=*&bot=eq.${bot}&order=buy_time.asc`),
+    sbGet('bot_trades', `select=*&bot=eq.${bot}&order=sell_time.asc`),
+    sbGet('bot_quotes', 'select=symbol,price'),
   ])
   return mapBotRows({ open, closed, quotes: Object.fromEntries(quotes.map((q) => [q.symbol, Number(q.price)])) })
 }

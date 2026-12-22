@@ -196,3 +196,7 @@ td.big { font-weight: 650; font-size: 14px; }
 :root[data-theme='dark'] .hero { background: transparent; border-bottom: 1px solid var(--border); border-radius: 0; }
 :root[data-theme='dark'] .tag.sell { background: var(--volt); color: var(--ink); }
 :root[data-theme='dark'] .tooltip { box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+
+/* Selector de bot en la cabecera */
+.bot-switch { flex-wrap: wrap; }
+.bot-switch button { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
