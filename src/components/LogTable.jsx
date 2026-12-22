@@ -7,6 +7,9 @@ const REASONS = {
   drop_from_high: '−2.5% desde máximo',
   take_profit: 'take profit',
   stop_loss: 'stop loss',
+  time_limit: 'límite de 2 días',
+  trailing_stop: 'stop dinámico',
+  manual: 'cierre manual',
 }
 const FILTERS = [
   { id: 'all', label: 'Todo' },
