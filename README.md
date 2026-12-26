@@ -1,113 +1,129 @@
-# Dashboard · Bot de trading
+# Trading Bot Dashboard
 
-Dashboard en React + Vite que muestra el desempeño del bot **solo en porcentajes** (sin montos de inversión).
+A real-time dashboard for a family of stock trading bots, built with **React + Vite** and fed by **Supabase**. The bots run as **n8n** workflows. They poll market data every 5 minutes, decide what to buy and sell, and write every position and trade to Supabase. The dashboard updates the moment a trade happens.
 
-## Arrancar
+All performance is shown **in percentages only**, as if every buy were the same size. No account balances or dollar amounts are displayed.
+
+![Dashboard screenshot](docs/dashboard.png)
+
+<sub>Screenshot taken in demo mode with generated sample data.</sub>
+
+---
+
+## Features
+
+- **Bot selector**: switch between bots (V3, V4, V5, V6…). The choice is kept in the URL (`?bot=v5`) and in local storage.
+- **KPI tiles**: average % per day, week and month, how many periods were positive, and an estimated annual %.
+- **Performance chart**: % return by day, week or month, with a dashed line for the average.
+- **Open positions** with their live % change.
+- **Closed trades** with entry, exit, holding time and final %.
+- **Order log** of every buy and sell, with a Buys/Sells filter and symbol search.
+- **Real-time updates** through Supabase Realtime, plus a 15-minute fallback refresh and a refresh whenever the tab regains focus.
+- **Demo mode**: with no configuration, the app runs on generated sample data.
+- Dark theme by default, following the AFY Labs brand guidelines.
+
+## Architecture
+
+```
+┌──────────────┐   every 5 min   ┌──────────────────────┐   writes    ┌────────────┐  realtime  ┌───────────┐
+│ Market data  │ ──────────────▶ │  n8n workflows       │ ──────────▶ │  Supabase  │ ─────────▶ │ Dashboard │
+│ Alpaca /     │                 │  (one per strategy,  │             │  Postgres  │            │ (Vercel)  │
+│ Twelve Data  │                 │   V4–V6 share one    │             │            │            │           │
+└──────────────┘                 │   price request)     │             └────────────┘            └───────────┘
+                                 └──────────────────────┘
+```
+
+- **n8n** runs the trading rules and writes with Supabase's secret key, which is stored only in n8n.
+- **Supabase** stores the data. Row Level Security allows public read-only access to the bot tables, and only the service role can write.
+- **Dashboard** reads with the publishable key, which is safe in the browser, and subscribes to changes on `bot_positions`, `bot_trades` and `bot_quotes`.
+
+### Data model
+
+| Table | Contents |
+|---|---|
+| `bots` | `id`, `name`, `description`, `sort` (drives the bot selector) |
+| `bot_positions` | open positions per bot: `bot`, `symbol`, `buy_price`, `buy_time`, `buy_reason`, `peak_price`… (unique on `bot, symbol`) |
+| `bot_trades` | closed trades: buy/sell price and time, `sell_reason`, `pct`, `duration_min` (unique on `bot, symbol, buy_time`) |
+| `bot_quotes` | latest quote per symbol, shared by all bots |
+| `bot_watchlist` | symbols each bot monitors |
+
+## The bots
+
+| Bot | Data | Strategy | Orders |
+|---|---|---|---|
+| **V3** | Twelve Data | Buys dips: day ≤ +1% and ≤ −2% from the open or ≤ −2.5% from the high. Sells at +2% or −5%. | Alpaca **paper** trading |
+| **V4** | Alpaca (IEX) | V3's rules on 43 tech stocks, plus a 2-business-day holding limit. | Simulated |
+| **V5** | Alpaca (IEX) | Dip buying with filters: QQQ above −1% on the day, 9:45–15:00 NY window, bounce ≥ 0.3% off the low, max 3 buys per round and 5 open. Exits: +2%, −3%, trailing stop, 2-day limit. | Simulated |
+| **V6** | Alpaca (IEX) | Gap-and-go: opens ≥ 2% above the prior close and holds above the open and the first-30-minute high (10:00–11:30 NY). Exits: +3%, −2%, trailing stop, and always flat by the close. | Simulated |
+
+### Backtesting
+
+The rules were backtested on 5-minute bars for 43 stocks + QQQ, with a 0.1% round-trip cost per trade. Variants were selected on Sep–Dec 2026 and then checked on Jul–Sep 2026, which was not used for selection. Most dip-buying variants lost money in both periods. The gap-and-go rule (V6) was the only variant that was positive in both, so it now runs as a simulated bot before any real money is considered.
+
+> This project is for learning and experimentation. Nothing here is financial advice, and past backtest results do not predict future returns.
+
+## How the percentages are calculated
+
+Every buy is assumed to be the same size:
+
+- **Trade %** = change between buy and sell price, after fees when they are known.
+- **Day / week / month %** = the **sum** of the % of trades closed in that period. This equals the period's profit divided by the size of one buy. For example, trades of +1%, −0.5% and +0.8% on one day add up to +1.3%.
+- **Average daily %** = the mean over all trading days. Weekly and monthly averages work the same way.
+- **Annual %** = average monthly % × 12, labelled as an estimate until a full year of data exists.
+
+The logic lives in [`src/lib/metrics.js`](src/lib/metrics.js).
+
+## Getting started
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # versión de producción en dist/
+npm run build    # production build in dist/
+npm run lint     # oxlint
 ```
 
-Sin configuración muestra **datos de ejemplo** (jun – dic 2026, 2–3 operaciones por día, 3 posiciones abiertas con precios simulados). Verás la etiqueta “Datos de ejemplo” hasta que conectes los reales.
+With no environment variables, the app starts in **demo mode** with sample data.
 
-## Qué muestra
+### Connect Supabase
 
-0. Arriba: **desde cuándo se está ejecutando el bot** (primer día con operaciones).
-1. **% promedio diario, semanal y mensual**, con cuántos periodos fueron positivos y el último, y **% anual estimado**.
-2. **Gráfico de % de rendimiento** con opción Días / Semanas / Meses y una línea con el promedio.
-3. **Acciones abiertas** con su % en tiempo real (se actualiza solo).
-4. **Historial de operaciones cerradas** con su % de cierre.
-5. **Logs de compra y venta**: cada orden como fila, con filtro Compras/Ventas y búsqueda por acción.
+Create `.env.local` in the project root:
 
-## Cómo se calculan los %
-
-Se asume que **todas las compras son del mismo monto**:
-
-- % de una operación = variación entre precio de compra y de venta, con comisiones descontadas.
-- % de un día / semana / mes / año = **suma** de los % de las operaciones cerradas en ese periodo
-  (equivale a la ganancia del periodo dividida por el monto de una compra).
-  Ej.: +1%, −0.5% y +0.8% en un día → el día suma +1.3%.
-- % promedio diario = media de los % de todos los días operados (igual para semana y mes).
-- % promedio anual = **estimado**: promedio mensual × 12, porque todavía no hay un año completo de datos.
-
-La lógica está en `src/lib/metrics.js`.
-
-## Conectar con n8n (StockAgentV3)
-
-`n8n/StockAgentV3-dashboard.json` es un flujo nuevo que aplica **las mismas reglas que StockAgentV2** pero guarda todo en **tablas nuevas**, sin tocar las del flujo actual:
-
-- Compra si no tienes la acción, el día va ≤ +1% y el precio está ≤ −2% desde la apertura o ≤ −2.5% desde el máximo.
-- Vende con ganancia > +2% (take profit) o pérdida < −5% (stop loss).
-- Lee los precios de `last_api_request` (que StockAgentV2 actualiza cada 5 min), así que no gasta créditos de Twelve Data. Corre 2 minutos después del flujo actual e ignora precios con más de 12 minutos.
-- Los nodos de **Alpaca vienen apagados**: no envía órdenes ni mensajes de Telegram, solo registra. Actívalos cuando apagues StockAgentV2 (con una credencial *Custom Auth* que tenga los headers `APCA-API-KEY-ID` y `APCA-API-SECRET-KEY`).
-- Incluye el webhook `GET /webhook/bot-dashboard` que lee el dashboard.
-
-### Pasos
-
-1. Importa `n8n/StockAgentV3-dashboard.json` en n8n (menú ⋯ → *Import from file*).
-2. Abre el nodo **Crear tablas (una vez)** y pulsa *Execute workflow*. Crea las tablas **bot_positions** y **bot_trades** con todas sus columnas (si ya existen, no hace nada).
-3. Activa el flujo y copia la *Production URL* del nodo **Dashboard webhook**.
-4. Crea `.env.local` en la raíz del proyecto y reinicia `npm run dev`:
-
-   ```
-   VITE_N8N_URL=https://TU-N8N/webhook/bot-dashboard
-   VITE_REFRESH_SECONDS=300
-   ```
-
-Columnas que se crean:
-
-- **bot_positions** (abiertas): symbol, buy_price, buy_time, buy_reason, from_open, from_high, day_change
-- **bot_trades** (cerradas): symbol, buy_price, buy_time, buy_reason, sell_price, sell_time, sell_reason, pct, duration_min
-
-Los nodos usan las tablas por su nombre, así que no hay que seleccionarlas a mano.
-
-Los umbrales están al principio del nodo **Reglas compra/venta** por si quieres cambiarlos. El dashboard también entiende las tablas de StockAgentV2 (BUYS / TRANSACTIONS_REGISTER), aunque sin hora ni precio de compra en el historial.
-
-## Conectar otra fuente de datos
-
-Todo pasa por `src/data/source.js`.
-
-### 1. Operaciones (`VITE_TRADES_URL`)
-
-Lista en JSON o CSV. Una operación **sin `exitTime` ni `exitPrice` se considera abierta**.
-
-| Campo | Ejemplo | Notas |
-|---|---|---|
-| `id` | `1` | opcional |
-| `symbol` | `AAPL` | |
-| `side` | `long` | opcional (`long` / `short`) |
-| `entryTime` | `2026-12-14T10:50:00` | hora de compra |
-| `entryPrice` | `190.09` | |
-| `exitTime` | `2026-12-14T12:32:00` | vacío si sigue abierta; define el día de la operación |
-| `exitPrice` | `190.58` | vacío si sigue abierta |
-| `qty`, `fees` | `36`, `0.36` | opcionales; solo para descontar comisiones del % |
-
-Ejemplos: `public/trades.example.json` y `public/trades.example.csv`.
-
-### 2. Precios en vivo (`VITE_QUOTES_URL`, opcional)
-
-Endpoint que responda `GET <url>?symbols=AAPL,MSFT` con `{ "AAPL": 191.23, "MSFT": 412.5 }`. Se consulta cada `VITE_REFRESH_SECONDS` segundos.
-
-### Archivo `.env.local`
-
-```
-VITE_TRADES_URL=/trades.json
-VITE_QUOTES_URL=http://localhost:8000/quotes
-VITE_REFRESH_SECONDS=10
+```env
+VITE_SUPABASE_URL=https://<your-project>.supabase.co
+VITE_SUPABASE_KEY=sb_publishable_...    # publishable key only, never the secret key
+VITE_REFRESH_SECONDS=900                # fallback refresh; realtime handles the rest
 ```
 
-Si tu bot usa otros nombres de campos (por ejemplo `buy_price`), ajústalos en `normalizeTrade()`.
+### Other data sources
 
-## Estructura
+All data loading goes through [`src/data/source.js`](src/data/source.js). Besides Supabase, it supports:
+
+- `VITE_N8N_URL`: an n8n webhook returning `{ open, closed, quotes }` (see `n8n/StockAgentV3-dashboard.json`).
+- `VITE_TRADES_URL`: a JSON or CSV list of trades with `symbol, entryTime, entryPrice, exitTime, exitPrice` (open trades have no exit). See `public/trades.example.json`.
+- `VITE_QUOTES_URL`: optional live prices, `GET <url>?symbols=AAPL,MSFT` → `{ "AAPL": 191.23 }`.
+
+### Deploy to Vercel
+
+Import the repository in Vercel (framework preset **Vite**) and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` as environment variables.
+
+## Project structure
 
 ```
 src/
-  data/source.js        ← carga de operaciones y precios (lo único a cambiar)
-  data/sampleTrades.js  ← datos de ejemplo
-  lib/metrics.js        ← cálculo de %
-  lib/format.js         ← formato de %, precios y fechas
-  components/           ← indicadores, gráfico y tablas
-  App.jsx               ← layout
+  data/source.js        data loading (Supabase, n8n, URL, or sample data) and realtime subscription
+  data/sampleTrades.js  sample data for demo mode
+  lib/metrics.js        percentage calculations
+  lib/format.js         formatting of %, prices and dates
+  components/           KPI tiles, chart and tables
+  App.jsx               layout and bot selector
+n8n/
+  StockAgentV3-dashboard.json   example n8n workflow (V3 rules + dashboard webhook)
 ```
+
+## Tech stack
+
+React 19 · Vite · Recharts · Supabase (Postgres, Realtime, Edge Functions) · n8n · Alpaca Market Data API · Vercel
+
+---
+
+Built by **AFY Labs**.
